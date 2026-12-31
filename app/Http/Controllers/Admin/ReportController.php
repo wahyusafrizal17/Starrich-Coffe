@@ -37,7 +37,7 @@ class ReportController extends Controller
 
         $base = Transaction::paid()
             ->with(['user', 'details.product'])
-            ->whereBetween('created_at', [$rangeStart, $rangeEnd]);
+            ->whereBetween('paid_at', [$rangeStart, $rangeEnd]);
 
         $this->applyColumnFilters($base, $columnFilters);
 
@@ -48,7 +48,7 @@ class ReportController extends Controller
             ->get();
         $openBillTotal = (int) $openBills->sum('total');
         $openBillCount = $openBills->count();
-        $transactions = (clone $base)->latest()->paginate(20)->withQueryString();
+        $transactions = (clone $base)->latest('paid_at')->latest('id')->paginate(20)->withQueryString();
         $hasActiveColumnFilters = collect($columnFilters)->contains(fn (string $v) => $v !== '');
 
         return view('admin.reports.index', compact(
@@ -83,20 +83,20 @@ class ReportController extends Controller
         return response()->stream(function () use ($from, $to, $columnFilters) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Tanggal', 'Kasir', 'Pembayaran', 'Total', 'Bayar', 'Kembalian']);
+            fputcsv($out, ['ID', 'Tanggal Bayar', 'Kasir', 'Pembayaran', 'Total', 'Bayar', 'Kembalian']);
 
             $query = Transaction::paid()
                 ->with('user')
-                ->whereBetween('created_at', [$from, $to]);
+                ->whereBetween('paid_at', [$from, $to]);
 
             $this->applyColumnFilters($query, $columnFilters);
 
-            $query->oldest()
+            $query->oldest('paid_at')->oldest('id')
                 ->chunk(200, function ($rows) use ($out) {
                     foreach ($rows as $t) {
                         fputcsv($out, [
                             $t->id,
-                            $t->created_at->format('Y-m-d H:i:s'),
+                            $t->paid_at->format('Y-m-d H:i:s'),
                             $t->cashierDisplayName(),
                             $t->paymentMethodLabel(),
                             $t->total,
@@ -121,7 +121,7 @@ class ReportController extends Controller
         $rangeEnd = $period['sampai'];
 
         $salesRevenue = (int) Transaction::paidRevenue()
-            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
             ->sum('total');
 
         $inflowsByCategory = CapitalInflow::query()
@@ -213,7 +213,7 @@ class ReportController extends Controller
         }
 
         if ($filters['filter_waktu'] !== '') {
-            $query->whereDate('created_at', $filters['filter_waktu']);
+            $query->whereDate('paid_at', $filters['filter_waktu']);
         }
 
         if ($filters['filter_kasir'] !== '') {

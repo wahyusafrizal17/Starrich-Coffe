@@ -40,12 +40,23 @@ class Transaction extends Model
             'bayar' => 'integer',
             'kembalian' => 'integer',
             'payment_splits' => 'array',
+            'paid_at' => 'datetime',
         ];
     }
 
     protected $attributes = [
         'status' => self::STATUS_PAID,
     ];
+
+    protected static function booted(): void
+    {
+        // Omzet dihitung berdasarkan waktu bayar, jadi catat sekali saat transaksi menjadi lunas.
+        static::saving(function (Transaction $transaction) {
+            if ($transaction->isPaid() && $transaction->paid_at === null) {
+                $transaction->paid_at = now();
+            }
+        });
+    }
 
     public function isOpen(): bool
     {

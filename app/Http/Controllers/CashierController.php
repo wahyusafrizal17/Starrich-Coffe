@@ -100,13 +100,18 @@ class CashierController extends Controller
         $q = $request->string('q')->trim()->toString();
         $status = $request->string('status')->trim()->toString();
 
-        $base = Transaction::with(['user', 'details.product'])->latest();
+        // Transaksi lunas memakai waktu bayar; open bill belum punya, jadi memakai waktu order.
+        $effectiveAt = DB::raw('COALESCE(paid_at, created_at)');
+
+        $base = Transaction::with(['user', 'details.product'])
+            ->orderByDesc($effectiveAt)
+            ->orderByDesc('id');
 
         if ($from) {
-            $base->where('created_at', '>=', $from->copy()->startOfDay());
+            $base->where($effectiveAt, '>=', $from->copy()->startOfDay());
         }
         if ($to) {
-            $base->where('created_at', '<=', $to->copy()->endOfDay());
+            $base->where($effectiveAt, '<=', $to->copy()->endOfDay());
         }
         if ($q !== '') {
             $base->where(function ($qq) use ($q) {
@@ -120,8 +125,13 @@ class CashierController extends Controller
             $base->where('status', $status);
         }
 
-        $sumTotal = (int) (clone $base)->sum('total');
-        $countTrx = (clone $base)->count();
+        // Samakan dengan dashboard: hanya omzet lunas. Saat memfilter open bill, tampilkan tagihannya.
+        $summary = clone $base;
+        if ($status !== Transaction::STATUS_OPEN) {
+            $summary->paidRevenue();
+        }
+        $sumTotal = (int) (clone $summary)->sum('total');
+        $countTrx = (clone $summary)->count();
         $transactions = $base->paginate(20)->withQueryString();
 
         return view('cashier.history', [

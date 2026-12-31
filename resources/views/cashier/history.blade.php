@@ -17,7 +17,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.8 2.1c.72.2 1.45-.34 1.45-1.09v-1.01M3.75 4.5v.75A60.07 60.07 0 0 1 18 7.5m0 0v.75a60.07 60.07 0 0 0 2.25.18M18 12.75v.75a60.07 60.07 0 0 1-15.8 2.1c-.72.2-1.45-.34-1.45-1.09V13.5"/></svg>
                     </span>
                     <div class="min-w-0">
-                        <p class="ch-stat-label">Total penjualan</p>
+                        <p class="ch-stat-label">{{ $status === 'open' ? 'Total belum dibayar' : 'Total penjualan' }}</p>
                         <p class="ch-stat-value">{{ format_rupiah($sumTotal) }}</p>
                     </div>
                 </div>
@@ -26,7 +26,7 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 12V5.25"/></svg>
                     </span>
                     <div class="min-w-0">
-                        <p class="ch-stat-label">Jumlah transaksi</p>
+                        <p class="ch-stat-label">{{ $status === 'open' ? 'Jumlah open bill' : 'Transaksi dibayar' }}</p>
                         <p class="ch-stat-value">{{ number_format($countTrx, 0, ',', '.') }}</p>
                     </div>
                 </div>
@@ -71,7 +71,10 @@
                         <div class="ch-row">
                             <div>
                                 <p class="ch-id">#{{ str_pad($t->id, 5, '0', STR_PAD_LEFT) }}</p>
-                                <p class="ch-trx-title">{{ $t->created_at->format('d M Y · H:i') }}</p>
+                                <p class="ch-trx-title">{{ ($t->paid_at ?? $t->created_at)->format('d M Y · H:i') }}</p>
+                                @if ($t->paid_at && ! $t->paid_at->isSameDay($t->created_at))
+                                    <p class="ch-trx-meta">Dipesan: {{ $t->created_at->format('d M Y · H:i') }}</p>
+                                @endif
                                 <p class="ch-trx-meta">Kasir: {{ $t->cashierDisplayName() }}</p>
                                 @if ($t->nama_pelanggan)
                                     <p class="ch-trx-meta">Pelanggan: {{ $t->nama_pelanggan }}</p>

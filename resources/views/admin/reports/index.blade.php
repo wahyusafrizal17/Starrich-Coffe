@@ -92,7 +92,7 @@
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Waktu</th>
+                            <th>Waktu Bayar</th>
                             <th>Kasir</th>
                             <th>Pembayaran</th>
                             <th class="vx-text-end">Total</th>
@@ -155,7 +155,7 @@
                         @forelse ($transactions as $t)
                             <tr>
                                 <td class="font-mono text-xs text-slate-500">#{{ $t->id }}</td>
-                                <td>{{ $t->created_at->format('d M Y H:i') }}</td>
+                                <td>{{ $t->paid_at->format('d M Y H:i') }}</td>
                                 <td class="text-slate-600">{{ $t->cashierDisplayName() }}</td>
                                 <td>
                                     <span class="vx-badge {{ $t->paymentMethodBadgeClass() }}">
@@ -167,7 +167,7 @@
                                     @php
                                         $detailPayload = [
                                             'id' => $t->id,
-                                            'waktu' => $t->created_at->format('d M Y H:i'),
+                                            'waktu' => $t->paid_at->format('d M Y H:i'),
                                             'kasir' => $t->cashierDisplayName(),
                                             'pembayaran' => $t->paymentMethodLabel(),
                                             'total' => format_rupiah($t->total),

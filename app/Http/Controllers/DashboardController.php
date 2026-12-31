@@ -19,11 +19,11 @@ class DashboardController extends Controller
         $periodLabel = DashboardPeriodResolver::label($period);
 
         $periodTotal = (int) Transaction::paidRevenue()
-            ->whereBetween('created_at', [$period['dari'], $period['sampai']])
+            ->whereBetween('paid_at', [$period['dari'], $period['sampai']])
             ->sum('total');
 
         $periodCount = Transaction::paidRevenue()
-            ->whereBetween('created_at', [$period['dari'], $period['sampai']])
+            ->whereBetween('paid_at', [$period['dari'], $period['sampai']])
             ->count();
 
         $paymentTotals = PaymentMethodTotals::forRange($period['dari'], $period['sampai']);
@@ -38,7 +38,7 @@ class DashboardController extends Controller
             ->select('product_id', DB::raw('SUM(qty) as qty_sold'))
             ->whereHas('transaction', function ($query) use ($period) {
                 $query->paid()
-                    ->whereBetween('created_at', [$period['dari'], $period['sampai']]);
+                    ->whereBetween('paid_at', [$period['dari'], $period['sampai']]);
             })
             ->groupBy('product_id')
             ->orderByDesc('qty_sold')

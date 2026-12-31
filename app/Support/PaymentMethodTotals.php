@@ -19,7 +19,7 @@ class PaymentMethodTotals
         ];
 
         Transaction::paid()
-            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->whereBetween('paid_at', [$rangeStart, $rangeEnd])
             ->select(['id', 'total', 'metode_pembayaran', 'payment_splits'])
             ->chunkById(500, function ($rows) use (&$totals) {
                 foreach ($rows as $transaction) {
